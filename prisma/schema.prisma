@@ -49,6 +49,9 @@ model User {
   comments        Comment[]
   likes           Like[]
   playlists       Playlist[]
+  downloadLicenses DownloadLicense[]
+  subscriptions   UserSubscription[]
+  videoProgress   VideoProgress[]
 }
 
 model OAuthAccount {
@@ -118,6 +121,9 @@ model Video {
   comments        Comment[]
   likes           Like[]
   playlistVideos  PlaylistVideo[]
+  downloadLicenses DownloadLicense[]
+  videoProgress   VideoProgress[]
+ 
 }
 
 model Comment {
@@ -173,4 +179,55 @@ model PlaylistVideo {
   video    Video    @relation(fields: [videoId], references: [id])
 
   @@unique([playlistId, videoId])
+}
+
+model DownloadLicense {
+  id        String   @id @default(uuid()) @db.Uuid
+  videoId   String   @db.Uuid
+  userId    String   @db.Uuid
+  deviceId  String
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  video  Video  @relation(fields: [videoId], references: [id])
+
+  @@unique([videoId, userId, deviceId])
+}
+
+
+
+model SubscriptionPlan {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String
+  price         Float
+  durationDays  Int
+  createdAt     DateTime @default(now())
+
+  subscriptions UserSubscription[]
+}
+
+model UserSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  planId    String   @db.Uuid
+  startAt   DateTime
+  endAt     DateTime
+  isActive  Boolean  @default(true)
+
+  user      User              @relation(fields: [userId], references: [id])
+  plan      SubscriptionPlan  @relation(fields: [planId], references: [id])
+}
+
+
+model VideoProgress {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  videoId   String   @db.Uuid
+  position  Int      // last watched second
+  updatedAt DateTime @updatedAt
+
+  user      User   @relation(fields: [userId], references: [id])
+  video     Video  @relation(fields: [videoId], references: [id])
 }

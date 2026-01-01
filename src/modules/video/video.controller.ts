@@ -9,7 +9,6 @@ import {
   UseInterceptors,
   UseGuards,
   Req,
-  Res,
   Query,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -18,7 +17,6 @@ import { JwtAuthGuard } from '../../common/guard/jwt-auth.guard';
 import { RolesGuard } from '../../common/guard/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Role } from '../../common/enums/role.enum';
-import type { Response } from 'express';
 
 @Controller('video')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -29,17 +27,13 @@ export class VideoController {
   @Post('upload')
   @Roles(Role.PRODUCER)
   @UseInterceptors(FileInterceptor('video'))
-  async uploadVideo(
+  uploadVideo(
     @UploadedFile() file: Express.Multer.File,
     @Body() body: any,
     @Req() req: any,
   ) {
     return this.videoService.uploadVideo(
-      {
-        title: body.title,
-        description: body.description,
-        file,
-      },
+      { title: body.title, description: body.description, file },
       req.user,
     );
   }
@@ -48,7 +42,7 @@ export class VideoController {
   @Post('upload-thumbnail/:id')
   @Roles(Role.PRODUCER)
   @UseInterceptors(FileInterceptor('thumbnail'))
-  async uploadThumbnail(
+  uploadThumbnail(
     @UploadedFile() file: Express.Multer.File,
     @Param('id') id: string,
     @Req() req: any,
@@ -58,38 +52,42 @@ export class VideoController {
 
   // ================= UPDATE VIDEO =================
   @Put('update/:id')
-  async updateVideo(
+  updateVideo(
     @Param('id') id: string,
     @Body() body: any,
     @Req() req: any,
   ) {
     return this.videoService.updateVideo(
       id,
-      {
-        title: body.title,
-        description: body.description,
-      },
+      { title: body.title, description: body.description },
       req.user,
     );
   }
 
-  // ================= STREAM VIDEO =================
-  // quality = 360p | 480p | 720p | 1080p
-  @Get('stream/:id')
-  async streamVideo(
+  // ================= SECURE STREAM (NETFLIX STYLE) =================
+  @Get('secure-stream/:id')
+  getSecureStream(
     @Param('id') id: string,
+    @Query('deviceId') deviceId: string,
     @Query('quality') quality: string,
-    @Res() res: Response,
+    @Req() req: any,
   ) {
-    const url = await this.videoService.getStreamUrl(id, quality);
+    return this.videoService.getSecureStream(id, req.user, deviceId, quality);
+  }
 
-    // Redirect client/player to Supabase CDN URL
-    return res.redirect(url);
+  // ================= DOWNLOAD LICENSE (OFFLINE) =================
+  @Post('download/:id')
+  downloadVideo(
+    @Param('id') id: string,
+    @Body('deviceId') deviceId: string,
+    @Req() req: any,
+  ) {
+    return this.videoService.createDownloadLicense(id, req.user, deviceId);
   }
 
   // ================= GET VIDEO DETAILS =================
   @Get(':id')
-  async getVideo(@Param('id') id: string) {
+  getVideo(@Param('id') id: string) {
     return this.videoService.getVideoDetails(id);
   }
 }

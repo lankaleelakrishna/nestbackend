@@ -21,7 +21,7 @@ export class AuthController {
   }
 
   // ---------------- Superadmin registration ----------------
-  @UseGuards(SuperAdminRegisterGuard)
+@UseGuards(SuperAdminRegisterGuard)
 @Post('superadmin-register')
 @UsePipes(new ValidationPipe({ whitelist: true }))
 async superadminRegister(@Body() dto: RegisterDto) {
@@ -83,4 +83,4 @@ async superadminRegister(@Body() dto: RegisterDto) {
   me(@Req() req: any) {
     return req.user;
   }
-}
+} 
